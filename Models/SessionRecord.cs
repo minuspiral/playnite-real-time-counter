@@ -9,6 +9,10 @@ namespace RealTimeCounter.Models
         public DateTime EndedAt { get; set; }
         public ulong ActiveSeconds { get; set; }
         public ulong SessionSeconds { get; set; }
+        /// <summary>Playnite の異常終了後に、途中経過から復元したセッション。</summary>
+        public bool Recovered { get; set; }
+        /// <summary>実プレイ時間を手動で編集したセッション。</summary>
+        public bool Edited { get; set; }
     }
 
     public class GameRecord

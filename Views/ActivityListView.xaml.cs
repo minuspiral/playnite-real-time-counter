@@ -79,6 +79,7 @@ namespace RealTimeCounter.Views
                 case "ActiveFormatted":      member = "ActiveSeconds"; break;
                 case "IdleFormatted":        member = "IdleSeconds"; break;
                 case "ActiveRatioFormatted": member = "ActiveSeconds"; break; // 比率 ≒ Active で代用
+                case "Note":                 member = "Edited"; break;
 
                 // Daily tab
                 case "DateFormatted":        member = "Date"; break;

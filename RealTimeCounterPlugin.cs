@@ -30,6 +30,18 @@ namespace RealTimeCounter
         private GlobalHotkey _toggleHotkey;
         private bool _overlayUserHidden; // ユーザーが手動で隠した状態
 
+        // 起動前のプレイ回数と最終プレイ日 (短すぎるセッションを取り消すときに戻す)
+        private class PreLaunchState
+        {
+            public ulong PlayCount;
+            public DateTime? LastActivity;
+        }
+        private readonly ConcurrentDictionary<Guid, PreLaunchState> _preLaunch = new ConcurrentDictionary<Guid, PreLaunchState>();
+
+        // 計測中セッションの途中経過を定期保存するタイマー
+        private System.Threading.Timer _snapshotTimer;
+        private const int SnapshotIntervalSeconds = 60;
+
         public RealTimeCounterPlugin(IPlayniteAPI api) : base(api)
         {
             Settings = new RealTimeCounterSettings(this);
@@ -38,13 +50,20 @@ namespace RealTimeCounter
 
         public override void OnApplicationStarted(OnApplicationStartedEventArgs args)
         {
+            var dataPath = GetPluginUserDataPath();
+            BackupService.DailyBackup(dataPath);
+            RecoverInterruptedSessions();
+            _snapshotTimer = new System.Threading.Timer(
+                _ => SaveSnapshots(), null,
+                TimeSpan.FromSeconds(SnapshotIntervalSeconds), TimeSpan.FromSeconds(SnapshotIntervalSeconds));
+
             PlayniteApi.MainView.UIDispatcher.Invoke(() =>
             {
                 RegisterToggleHotkey();
 
                 if (Settings.InjectIntoGameActivity)
                 {
-                    var injector = new GameActivityTabInjector(PlayniteApi, GetPluginUserDataPath());
+                    var injector = new GameActivityTabInjector(PlayniteApi, GetPluginUserDataPath(), Settings);
                     injector.Register();
                 }
 
@@ -55,6 +74,11 @@ namespace RealTimeCounter
 
         public override void OnApplicationStopped(OnApplicationStoppedEventArgs args)
         {
+            // ゲームを起動したまま Playnite を閉じた場合に備え、最後の途中経過を残す (次回起動時に復元される)
+            _snapshotTimer?.Dispose();
+            _snapshotTimer = null;
+            SaveSnapshots();
+
             PlayniteApi.MainView.UIDispatcher.Invoke(() =>
             {
                 CloseOverlay();
@@ -62,6 +86,67 @@ namespace RealTimeCounter
                 _toggleHotkey = null;
                 MouseHook.Uninstall();
             });
+        }
+
+        private void SaveSnapshots()
+        {
+            var dataPath = GetPluginUserDataPath();
+            foreach (var pair in _trackers)
+            {
+                var gameId = pair.Key;
+                var tracker = pair.Value;
+                // OnGameStopped は「_trackers から外す → 途中経過を削除」の順で進む。
+                // ロック内で在籍を確かめることで、削除後に書き戻してしまうのを防ぐ
+                InProgressStore.Save(dataPath, gameId, tracker,
+                    () => _trackers.TryGetValue(gameId, out var current) && ReferenceEquals(current, tracker));
+            }
+        }
+
+        /// <summary>
+        /// 前回 Playnite が終了したときに計測中だったセッションを、最後の途中経過から復元する。
+        /// </summary>
+        private void RecoverInterruptedSessions()
+        {
+            var dataPath = GetPluginUserDataPath();
+            foreach (var snap in InProgressStore.LoadAll(dataPath))
+            {
+                try
+                {
+                    var game = PlayniteApi.Database.Games.Get(snap.GameId);
+                    var name = game?.Name ?? snap.GameId.ToString();
+
+                    if (Settings.MinSessionSeconds > 0 && snap.TotalElapsedSeconds < (ulong)Settings.MinSessionSeconds)
+                    {
+                        Logger.Info($"[RTC] Discarded interrupted session of '{name}' ({snap.TotalElapsedSeconds}s < {Settings.MinSessionSeconds}s)");
+                    }
+                    else
+                    {
+                        ActivityStore.RecordSession(
+                            dataPath, snap.GameId, snap.StartedAtUtc,
+                            snap.ActiveSeconds, snap.TotalElapsedSeconds,
+                            snap.UpdatedAtUtc, true);
+                        Logger.Info($"[RTC] Recovered interrupted session of '{name}': session={snap.TotalElapsedSeconds}s active={snap.ActiveSeconds}s");
+
+                        // Playnite 自身は異常終了したセッションの時間を加算していない。
+                        // 実プレイ時間で上書きする設定なら、復元した実プレイ時間を足しておく。
+                        if (Settings.OverridePlaytime && game != null && snap.ActiveSeconds > 0)
+                        {
+                            var before = game.Playtime;
+                            game.Playtime = before + snap.ActiveSeconds;
+                            PlayniteApi.Database.Games.Update(game);
+                            BackupService.LogPlaytimeChange(dataPath, game.Id, game.Name, before, game.Playtime, "recovered");
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Logger.Error(ex, $"[RTC] Failed to recover session for {snap.GameId}");
+                }
+                finally
+                {
+                    InProgressStore.Delete(dataPath, snap.GameId);
+                }
+            }
         }
 
         private void RegisterToggleHotkey()
@@ -162,6 +247,14 @@ namespace RealTimeCounter
         public override ISettings GetSettings(bool firstRunSettings) => Settings;
         public override UserControl GetSettingsView(bool firstRunView) => new RealTimeCounterSettingsView();
 
+        public override void OnGameStarting(OnGameStartingEventArgs args)
+        {
+            // Playnite はこの後 (起動完了時) にプレイ回数と最終プレイ日を更新するので、その前の値を控える
+            var game = args?.Game;
+            if (game == null) return;
+            _preLaunch[game.Id] = new PreLaunchState { PlayCount = game.PlayCount, LastActivity = game.LastActivity };
+        }
+
         public override void OnGameStarted(OnGameStartedEventArgs args)
         {
             var game = args?.Game;
@@ -169,6 +262,9 @@ namespace RealTimeCounter
 
             try
             {
+                InputActivity.PollGamepad = Settings.DetectGamepad;
+                InputActivity.PollKeyboard = Settings.KeyboardInCursorMode;
+
                 var pids = CollectPids(args);
                 var tracker = new ActivityTracker(
                     pids,
@@ -177,10 +273,13 @@ namespace RealTimeCounter
                     Settings.BypassIdleDuringStreaming,
                     StreamingDetector.ParseExtras(Settings.ExtraStreamingProcesses),
                     Settings.AlwaysUseCursorIdle,
-                    Settings.CursorJitterPx);
+                    Settings.CursorJitterPx,
+                    Settings.DetectGamepad,
+                    Settings.KeyboardInCursorMode);
 
                 _trackers[game.Id] = tracker;
                 tracker.Start();
+                InProgressStore.Save(GetPluginUserDataPath(), game.Id, tracker);
 
                 Logger.Info($"[RTC] OnGameStarted '{game.Name}' pids=[{string.Join(",", pids)}]");
 
@@ -198,6 +297,8 @@ namespace RealTimeCounter
             var game = args?.Game;
             if (game == null) return;
 
+            _preLaunch.TryRemove(game.Id, out var preLaunch);
+
             if (!_trackers.TryRemove(game.Id, out var tracker))
             {
                 Logger.Warn($"[RTC] OnGameStopped: no tracker for '{game.Name}'");
@@ -214,6 +315,16 @@ namespace RealTimeCounter
 
                 // オーバーレイ閉じる
                 PlayniteApi.MainView.UIDispatcher.Invoke(CloseOverlay);
+
+                // 正常に終了したので途中経過は不要
+                InProgressStore.Delete(GetPluginUserDataPath(), game.Id);
+
+                // 短すぎるセッションは記録せず、Playnite 側の変更も取り消す
+                if (Settings.MinSessionSeconds > 0 && sessionSeconds < (ulong)Settings.MinSessionSeconds)
+                {
+                    RevertShortSession(game.Id, sessionSeconds, preLaunch);
+                    return;
+                }
 
                 // セッション履歴を保存
                 ActivityStore.RecordSession(
@@ -289,6 +400,17 @@ namespace RealTimeCounter
 
             yield return new MainMenuItem
             {
+                Description = "データフォルダを開く (バックアップもここ)",
+                MenuSection = "@Real Time Counter",
+                Action = _ =>
+                {
+                    try { System.Diagnostics.Process.Start(GetPluginUserDataPath()); }
+                    catch (Exception ex) { Logger.Warn($"[RTC] Open data folder failed: {ex.Message}"); }
+                }
+            };
+
+            yield return new MainMenuItem
+            {
                 Description = "設定を開く",
                 MenuSection = "@Real Time Counter",
                 Action = _ => PlayniteApi.MainView.OpenPluginSettings(Id)
@@ -315,7 +437,7 @@ namespace RealTimeCounter
         {
             try
             {
-                var vm = new ActivityListViewModel(PlayniteApi, GetPluginUserDataPath());
+                var vm = new ActivityListViewModel(PlayniteApi, GetPluginUserDataPath(), Settings);
                 var view = new ActivityListView { DataContext = vm };
 
                 var window = PlayniteApi.Dialogs.CreateWindow(new WindowCreationOptions
@@ -326,7 +448,7 @@ namespace RealTimeCounter
                 window.Title = "Games activities — Real Time Counter";
                 window.Content = view;
                 window.Width = 1000;
-                window.Height = 650;
+                window.Height = 760;
                 window.Owner = Application.Current.MainWindow;
                 window.WindowStartupLocation = WindowStartupLocation.CenterOwner;
                 window.ShowDialog();
@@ -360,6 +482,38 @@ namespace RealTimeCounter
             PlayniteApi.Dialogs.ShowMessage(string.Join("\n\n", lines), "Real Time Counter");
         }
 
+        /// <summary>
+        /// 短すぎるセッションで Playnite が加えた変更 (プレイ時間・プレイ回数・最終プレイ日) を起動前の値に戻す。
+        /// </summary>
+        private void RevertShortSession(Guid gameId, ulong sessionSeconds, PreLaunchState preLaunch)
+        {
+            try
+            {
+                var fresh = PlayniteApi.Database.Games.Get(gameId);
+                if (fresh == null) return;
+
+                var before = fresh.Playtime;
+                fresh.Playtime = before > sessionSeconds ? before - sessionSeconds : 0UL;
+                if (preLaunch != null)
+                {
+                    fresh.PlayCount = preLaunch.PlayCount;
+                    fresh.LastActivity = preLaunch.LastActivity;
+                }
+                else if (fresh.PlayCount > 0)
+                {
+                    // 起動前の値を控えられなかった場合は、回数だけ 1 つ戻す
+                    fresh.PlayCount -= 1;
+                }
+                PlayniteApi.Database.Games.Update(fresh);
+                BackupService.LogPlaytimeChange(GetPluginUserDataPath(), fresh.Id, fresh.Name, before, fresh.Playtime, "short-session");
+                Logger.Info($"[RTC] Session of '{fresh.Name}' ignored ({sessionSeconds}s < {Settings.MinSessionSeconds}s); playtime {before}s -> {fresh.Playtime}s");
+            }
+            catch (Exception ex)
+            {
+                Logger.Error(ex, "[RTC] RevertShortSession failed");
+            }
+        }
+
         private void OverridePlaytime(Guid gameId, ulong activeSeconds, ulong sessionSeconds)
         {
             try
@@ -376,6 +530,7 @@ namespace RealTimeCounter
 
                 fresh.Playtime = (ulong)updated;
                 PlayniteApi.Database.Games.Update(fresh);
+                BackupService.LogPlaytimeChange(GetPluginUserDataPath(), fresh.Id, fresh.Name, (ulong)current, (ulong)updated, "override");
                 Logger.Info($"[RTC] Playtime overridden for '{fresh.Name}': {current}s -> {updated}s");
             }
             catch (Exception ex)

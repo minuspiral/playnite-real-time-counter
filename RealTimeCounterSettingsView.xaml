@@ -23,6 +23,10 @@
                   IsChecked="{Binding RequireForeground}"
                   Margin="0,5"/>
 
+        <CheckBox Content="ゲームパッド (XInput) の入力を操作として扱う"
+                  IsChecked="{Binding DetectGamepad}"
+                  Margin="0,5"/>
+
         <CheckBox Content="リモートストリーミング (Moonlight/Sunshine, Parsec, NVIDIA GameStream 等) 動作中はマウスカーソル位置でアイドル判定する"
                   IsChecked="{Binding BypassIdleDuringStreaming}"
                   Margin="0,5"/>
@@ -46,6 +50,10 @@
             <Run Text="ストリーミング検出が効かない場合や、入力APIが信頼できない環境向け。FPS等カーソルロックするゲームでは誤判定する可能性あり。"/>
         </TextBlock>
 
+        <CheckBox Content="カーソル位置で判定しているあいだも、キーボード入力を操作として扱う"
+                  IsChecked="{Binding KeyboardInCursorMode}"
+                  Margin="22,5,0,5"/>
+
         <StackPanel Orientation="Horizontal" Margin="22,5,0,10">
             <TextBlock Text="カーソル移動の無視閾値 (px):" VerticalAlignment="Center" Width="220"/>
             <TextBox Text="{Binding CursorJitterPx, UpdateSourceTrigger=PropertyChanged}"
@@ -55,6 +63,17 @@
         </StackPanel>
 
         <Separator Margin="0,15"/>
+
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,5">
+            <TextBlock Text="記録しないセッションの長さ (秒):" VerticalAlignment="Center" Width="230"/>
+            <TextBox Text="{Binding MinSessionSeconds}"
+                     Width="80" VerticalAlignment="Center"/>
+            <TextBlock Text="  (0 で無効)"
+                       VerticalAlignment="Center" Foreground="Gray" Margin="6,0,0,0"/>
+        </StackPanel>
+        <TextBlock TextWrapping="Wrap" Foreground="Gray" Margin="22,2,0,10">
+            <Run Text="この秒数より短いセッションは履歴に残さず、Playnite のプレイ時間・プレイ回数・最終プレイ日も起動前の値に戻します。誤起動や動作確認向け。"/>
+        </TextBlock>
 
         <CheckBox Content="Playnite が記録するプレイ時間を実プレイ時間で上書きする"
                   IsChecked="{Binding OverridePlaytime}"
@@ -137,6 +156,8 @@
         <TextBlock Text="記録の場所" FontWeight="Bold" Margin="0,5"/>
         <TextBlock TextWrapping="Wrap" Foreground="Gray">
             <Run Text="ゲームごとのセッション履歴は Playnite の ExtensionsData フォルダ内に JSON で保存されます。"/>
+            <LineBreak/>
+            <Run Text="同じフォルダの backups に、日次のバックアップ (直近 20 件)、書き換え前の GameActivity データ (30 日分)、プレイ時間の変更履歴が残ります。"/>
         </TextBlock>
     </StackPanel>
 </UserControl>

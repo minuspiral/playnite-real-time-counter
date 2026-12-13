@@ -6,7 +6,7 @@
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <AssemblyName>RealTimeCounter</AssemblyName>
     <RootNamespace>RealTimeCounter</RootNamespace>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <Authors>minuspiral</Authors>
     <Description>Playnite plugin that counts only active playtime, pausing when the game window is unfocused or the player is idle.</Description>
   </PropertyGroup>
@@ -19,6 +19,7 @@
     <PackageReference Include="PlayniteSDK" Version="6.11.0">
       <ExcludeAssets>runtime</ExcludeAssets>
     </PackageReference>
+    <Reference Include="System.IO.Compression" />
   </ItemGroup>
   <ItemGroup>
     <None Update="extension.yaml">

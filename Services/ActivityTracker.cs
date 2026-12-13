@@ -13,8 +13,10 @@ namespace RealTimeCounter.Services
     /// アクティブ秒数を加算するバックグラウンドトラッカー。
     ///
     /// アクティブとみなす条件 (両方を満たすときのみ加算):
-    ///   1. 直近 N 秒以内にキーボード/マウス入力がある (GetLastInputInfo)
-    ///   2. ゲームのプロセスがフォアグラウンドにある (オプション、既定 ON)
+    ///   1. 直近 N 秒以内に入力がある
+    ///      - 入力モード: キーボード/マウス (GetLastInputInfo) またはゲームパッド (XInput)
+    ///      - カーソルモード: カーソル移動、クリック/ホイール、キーボード、ゲームパッド
+    ///   2. ゲームのプロセスがフォアグラウンドにある (オプション、既定 ON。カーソルモードでは見ない)
     ///
     /// 1 によって「ゲームを起動したまま放置」してもカウントが止まる。
     /// </summary>
@@ -29,6 +31,8 @@ namespace RealTimeCounter.Services
         private readonly bool _bypassIdleDuringStreaming;
         private readonly bool _alwaysUseCursorIdle;
         private readonly int _cursorJitterPx;
+        private readonly bool _detectGamepad;
+        private readonly bool _keyboardInCursorMode;
         private readonly string[] _extraStreamingProcesses;
         private DateTime _lastDiagLogUtc = DateTime.MinValue;
 
@@ -63,7 +67,9 @@ namespace RealTimeCounter.Services
             bool bypassIdleDuringStreaming = false,
             IEnumerable<string> extraStreamingProcesses = null,
             bool alwaysUseCursorIdle = false,
-            int cursorJitterPx = 3)
+            int cursorJitterPx = 3,
+            bool detectGamepad = true,
+            bool keyboardInCursorMode = true)
         {
             _trackedPids = new HashSet<int>();
             _trackedProcessNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -97,6 +103,8 @@ namespace RealTimeCounter.Services
             _extraStreamingProcesses = extraStreamingProcesses?.ToArray() ?? Array.Empty<string>();
             _alwaysUseCursorIdle = alwaysUseCursorIdle;
             _cursorJitterPx = Math.Max(0, cursorJitterPx);
+            _detectGamepad = detectGamepad;
+            _keyboardInCursorMode = keyboardInCursorMode;
         }
 
         public void Start()
@@ -104,6 +112,7 @@ namespace RealTimeCounter.Services
             StartedAtUtc = DateTime.UtcNow;
             _lastTickUtc = StartedAtUtc;
             _wasActiveLastTick = true;
+            InputActivity.Acquire();
             _timer = new Timer(Tick, null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
             Logger.Info($"[RTC] Tracker started. pids=[{string.Join(",", _trackedPids)}] " +
                         $"idleThreshold={_idleThresholdSeconds}s requireForeground={_requireForeground}");
@@ -111,6 +120,7 @@ namespace RealTimeCounter.Services
 
         public void Stop()
         {
+            if (_timer != null) InputActivity.Release();
             _timer?.Dispose();
             _timer = null;
             Logger.Info($"[RTC] Tracker stopped. active={ActiveSeconds}s total={TotalElapsedSeconds}s");
@@ -179,8 +189,15 @@ namespace RealTimeCounter.Services
                     idle = GetIdleSeconds();
                 }
 
-                // 30秒ごとに診断ログ
+                // ゲームパッド (XInput) は GetLastInputInfo に反映されないので、どちらのモードでも別途見る
                 var now = DateTime.UtcNow;
+                int padIdle = SecondsSince(now, InputActivity.LastGamepadUtc);
+                int keyIdle = SecondsSince(now, InputActivity.LastKeyboardUtc);
+                if (_detectGamepad) idle = Math.Min(idle, padIdle);
+                // カーソルモードは GetLastInputInfo を使わないため、キーボードも別途見る
+                if (useCursor && _keyboardInCursorMode) idle = Math.Min(idle, keyIdle);
+
+                // 30秒ごとに診断ログ
                 if ((now - _lastDiagLogUtc).TotalSeconds >= 30)
                 {
                     _lastDiagLogUtc = now;
@@ -194,7 +211,11 @@ namespace RealTimeCounter.Services
                     var hookState = useCursor
                         ? $" hook={(MouseHook.IsInstalled ? "ON" : "OFF")}"
                         : "";
-                    Logger.Info($"[RTC] mode={(useCursor ? "Cursor" : "Input")} streaming={streaming} {posStr} idle={idle}s threshold={_idleThresholdSeconds}s jitter={_cursorJitterPx}px {moveStats}{hookState}{hookAge}".Trim());
+                    var padState = _detectGamepad
+                        ? $" pad={(InputActivity.GamepadConnected ? FormatAge(padIdle) : "none")}"
+                        : "";
+                    var keyState = useCursor && _keyboardInCursorMode ? $" key={FormatAge(keyIdle)}" : "";
+                    Logger.Info($"[RTC] mode={(useCursor ? "Cursor" : "Input")} streaming={streaming} {posStr} idle={idle}s threshold={_idleThresholdSeconds}s jitter={_cursorJitterPx}px {moveStats}{hookState}{hookAge}{padState}{keyState}".Trim());
                     _moveCountLastWindow = 0;
                     _maxDxLastWindow = 0;
                     _maxDyLastWindow = 0;
@@ -212,6 +233,19 @@ namespace RealTimeCounter.Services
             }
 
             return true;
+        }
+
+        private static int SecondsSince(DateTime now, DateTime then)
+        {
+            var seconds = (now - then).TotalSeconds;
+            if (seconds < 0) return 0;
+            return seconds > int.MaxValue ? int.MaxValue : (int)seconds;
+        }
+
+        private static string FormatAge(int seconds)
+        {
+            // 一度も入力がないときは巨大な値になるので "never" と出す
+            return seconds > 365 * 24 * 3600 ? "never" : seconds + "s";
         }
 
         /// <summary>

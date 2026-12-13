@@ -91,6 +91,9 @@ namespace RealTimeCounter.Services
                     return;
                 }
 
+                // 書き換える前の状態を残す
+                BackupService.BackupGameActivityFile(ownPluginDataPath, file, gameId);
+
                 // 書き込みもリトライ
                 for (int attempt = 0; attempt < 5; attempt++)
                 {

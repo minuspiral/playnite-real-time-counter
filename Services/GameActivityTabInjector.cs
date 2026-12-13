@@ -23,12 +23,14 @@ namespace RealTimeCounter.Services
 
         private readonly IPlayniteAPI _api;
         private readonly string _pluginDataPath;
+        private readonly RealTimeCounterSettings _settings;
         private bool _registered;
 
-        public GameActivityTabInjector(IPlayniteAPI api, string pluginDataPath)
+        public GameActivityTabInjector(IPlayniteAPI api, string pluginDataPath, RealTimeCounterSettings settings = null)
         {
             _api = api;
             _pluginDataPath = pluginDataPath;
+            _settings = settings;
         }
 
         public void Register()
@@ -98,7 +100,7 @@ namespace RealTimeCounter.Services
         {
             try
             {
-                var vm = new ActivityListViewModel(_api, _pluginDataPath);
+                var vm = new ActivityListViewModel(_api, _pluginDataPath, _settings);
                 var content = new ActivityListView { DataContext = vm };
 
                 var tab = new TabItem

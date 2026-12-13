@@ -120,6 +120,30 @@ private bool _integrateWithGameActivity = false;
             set => SetValue(ref _cursorJitterPx, value);
         }
 
+        private bool _detectGamepad = true;
+        /// <summary>ゲームパッド (XInput) の入力を操作として扱う。</summary>
+        public bool DetectGamepad
+        {
+            get => _detectGamepad;
+            set => SetValue(ref _detectGamepad, value);
+        }
+
+        private bool _keyboardInCursorMode = true;
+        /// <summary>カーソルモード中もキーボード入力を操作として扱う。</summary>
+        public bool KeyboardInCursorMode
+        {
+            get => _keyboardInCursorMode;
+            set => SetValue(ref _keyboardInCursorMode, value);
+        }
+
+        private int _minSessionSeconds = 0;
+        /// <summary>この秒数未満のセッションは記録しない。0 で無効。</summary>
+        public int MinSessionSeconds
+        {
+            get => _minSessionSeconds;
+            set => SetValue(ref _minSessionSeconds, value);
+        }
+
         // ISettings 用の編集前バックアップ
         private RealTimeCounterSettings _previous;
 
@@ -147,6 +171,9 @@ private bool _integrateWithGameActivity = false;
                     ExtraStreamingProcesses = saved.ExtraStreamingProcesses ?? string.Empty;
                     AlwaysUseCursorIdle = saved.AlwaysUseCursorIdle;
                     CursorJitterPx = saved.CursorJitterPx;
+                    DetectGamepad = saved.DetectGamepad;
+                    KeyboardInCursorMode = saved.KeyboardInCursorMode;
+                    MinSessionSeconds = saved.MinSessionSeconds;
                 }
             }
             catch (Exception)
@@ -172,7 +199,10 @@ private bool _integrateWithGameActivity = false;
                 BypassIdleDuringStreaming = BypassIdleDuringStreaming,
                 ExtraStreamingProcesses = ExtraStreamingProcesses,
                 AlwaysUseCursorIdle = AlwaysUseCursorIdle,
-                CursorJitterPx = CursorJitterPx
+                CursorJitterPx = CursorJitterPx,
+                DetectGamepad = DetectGamepad,
+                KeyboardInCursorMode = KeyboardInCursorMode,
+                MinSessionSeconds = MinSessionSeconds
             };
         }
 
@@ -193,6 +223,9 @@ private bool _integrateWithGameActivity = false;
             ExtraStreamingProcesses = _previous.ExtraStreamingProcesses;
             AlwaysUseCursorIdle = _previous.AlwaysUseCursorIdle;
             CursorJitterPx = _previous.CursorJitterPx;
+            DetectGamepad = _previous.DetectGamepad;
+            KeyboardInCursorMode = _previous.KeyboardInCursorMode;
+            MinSessionSeconds = _previous.MinSessionSeconds;
         }
 
         public void EndEdit()
@@ -206,6 +239,10 @@ private bool _integrateWithGameActivity = false;
             if (IdleThresholdSeconds < 0)
             {
                 errors.Add("無操作判定の秒数は 0 以上にしてください。");
+            }
+            if (MinSessionSeconds < 0)
+            {
+                errors.Add("記録しないセッションの秒数は 0 以上にしてください。");
             }
             return errors.Count == 0;
         }

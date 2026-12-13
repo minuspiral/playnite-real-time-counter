@@ -1,5 +1,16 @@
 AddonId: RealTimeCounter_d5b8f3e1-7c2a-4f9b-9e0c-8a3b1d6e5f7c
 Packages:
+    - Version: 1.1.0
+      RequiredApiVersion: 6.11.0
+      ReleaseDate: 2026-12-13
+      PackageUrl: https://github.com/minuspiral/playnite-real-time-counter/releases/download/v1.1.0/RealTimeCounter.pext
+      Changelog:
+          - Added gamepad (XInput) input detection, and keyboard detection while idle is judged by cursor movement
+          - In-progress sessions are saved every minute and recovered after a crash or when Playnite is closed while a game is running
+          - Added an option to ignore sessions shorter than a set duration
+          - Sessions can be edited (active time) or deleted from the session history tab
+          - Added automatic backups of plugin data, of GameActivity files before they are rewritten, and a log of playtime changes
+          - Added a yearly activity heatmap, a 30-day active time chart, summary tiles and active time bars to the activity view
     - Version: 1.0.0
       RequiredApiVersion: 6.11.0
       ReleaseDate: 2026-12-13
