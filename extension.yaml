@@ -6,5 +6,5 @@ Module: RealTimeCounter.dll
 Type: GenericPlugin
 Icon: icon.png
 Links:
-  - Name: GitHub
-    Url: https://github.com/minuspiral/playnite-real-time-counter
+    - Name: GitHub
+      Url: https://github.com/minuspiral/playnite-real-time-counter
