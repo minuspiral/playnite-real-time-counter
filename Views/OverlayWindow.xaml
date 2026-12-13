@@ -1,0 +1,55 @@
+<Window x:Class="RealTimeCounter.Views.OverlayWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Real Time Counter Overlay"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ResizeMode="NoResize"
+        SizeToContent="WidthAndHeight"
+        Focusable="False"
+        UseLayoutRounding="True"
+        ShowActivated="False">
+    <Border Background="#CC1A1A1A"
+            BorderBrush="#33FFFFFF"
+            BorderThickness="1"
+            CornerRadius="6"
+            Padding="10,8">
+        <StackPanel MinWidth="180">
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                <Ellipse Width="9" Height="9" VerticalAlignment="Center" Fill="{Binding StateBrush}"/>
+                <TextBlock Margin="6,0,0,0"
+                           Text="{Binding GameName}"
+                           Foreground="White"
+                           FontSize="12"
+                           FontWeight="Bold"
+                           TextTrimming="CharacterEllipsis"
+                           MaxWidth="220"/>
+            </StackPanel>
+            <TextBlock Text="{Binding StateLabel}" Foreground="{Binding StateBrush}" FontSize="10" Margin="15,0,0,4"/>
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition/>
+                    <RowDefinition/>
+                    <RowDefinition/>
+                </Grid.RowDefinitions>
+
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="プレイ" Foreground="#AAAAAA" FontSize="11"/>
+                <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding SessionFormatted}" Foreground="#EEEEEE" TextAlignment="Right" FontSize="11" Margin="14,0,0,0"/>
+
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="アイドル" Foreground="#AAAAAA" FontSize="11"/>
+                <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding IdleFormatted}" Foreground="#FFCDA0A0" TextAlignment="Right" FontSize="11" Margin="14,0,0,0"/>
+
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="実時間" Foreground="#CCCCCC" FontSize="11" FontWeight="Bold"/>
+                <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding ActiveFormatted}" Foreground="#FF80D8FF" FontWeight="Bold" TextAlignment="Right" FontSize="12" Margin="14,0,0,0"/>
+            </Grid>
+        </StackPanel>
+    </Border>
+</Window>

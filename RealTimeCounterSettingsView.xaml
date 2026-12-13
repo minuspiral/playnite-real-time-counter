@@ -1,0 +1,142 @@
+<UserControl x:Class="RealTimeCounter.RealTimeCounterSettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel Margin="20">
+        <TextBlock Text="Real Time Counter 設定"
+                   FontSize="16" FontWeight="Bold" Margin="0,0,0,15"/>
+
+        <TextBlock TextWrapping="Wrap" Margin="0,0,0,15">
+            <Run Text="ゲーム起動中、実際にプレイしている時間だけをカウントします。"/>
+            <LineBreak/>
+            <Run Text="ゲームを最小化したり、起動したまま放置している間は計測を停止します。"/>
+        </TextBlock>
+
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+            <TextBlock Text="無操作とみなす秒数:" VerticalAlignment="Center" Width="200"/>
+            <TextBox Text="{Binding IdleThresholdSeconds}"
+                     Width="80" VerticalAlignment="Center"/>
+            <TextBlock Text="  (キーボード/マウス入力がこの秒数以上なければ放置とみなす。0 で無効)"
+                       VerticalAlignment="Center" Foreground="Gray" Margin="6,0,0,0"/>
+        </StackPanel>
+
+        <CheckBox Content="ゲームウィンドウがフォアグラウンドにあるときのみ計測する"
+                  IsChecked="{Binding RequireForeground}"
+                  Margin="0,5"/>
+
+        <CheckBox Content="リモートストリーミング (Moonlight/Sunshine, Parsec, NVIDIA GameStream 等) 動作中はマウスカーソル位置でアイドル判定する"
+                  IsChecked="{Binding BypassIdleDuringStreaming}"
+                  Margin="0,5"/>
+        <TextBlock TextWrapping="Wrap" Foreground="Gray" Margin="22,2,0,5">
+            <Run Text="ストリーミング中は入力 API (GetLastInputInfo) がストリーミングソフトの偽入力で常に新鮮になり信頼できないことがあります。"/>
+            <LineBreak/>
+            <Run Text="この設定 ON で、ストリーミング検出時のみ「マウスカーソル位置が変化していない時間」を使った判定に切り替えます。"/>
+            <Run Text="リモート操作中はカーソルが動き、放置するとカーソルが止まるので正しくアイドル判定されます。"/>
+        </TextBlock>
+
+        <StackPanel Orientation="Horizontal" Margin="22,2,0,5">
+            <TextBlock Text="追加プロセス名 (カンマ区切り):" VerticalAlignment="Center" Width="220"/>
+            <TextBox Text="{Binding ExtraStreamingProcesses, UpdateSourceTrigger=PropertyChanged}"
+                     Width="220" VerticalAlignment="Center"/>
+        </StackPanel>
+
+        <CheckBox Content="ストリーミング検出に関係なく、常にカーソル位置でアイドル判定する"
+                  IsChecked="{Binding AlwaysUseCursorIdle}"
+                  Margin="0,10,0,5"/>
+        <TextBlock TextWrapping="Wrap" Foreground="Gray" Margin="22,2,0,5">
+            <Run Text="ストリーミング検出が効かない場合や、入力APIが信頼できない環境向け。FPS等カーソルロックするゲームでは誤判定する可能性あり。"/>
+        </TextBlock>
+
+        <StackPanel Orientation="Horizontal" Margin="22,5,0,10">
+            <TextBlock Text="カーソル移動の無視閾値 (px):" VerticalAlignment="Center" Width="220"/>
+            <TextBox Text="{Binding CursorJitterPx, UpdateSourceTrigger=PropertyChanged}"
+                     Width="80" VerticalAlignment="Center"/>
+            <TextBlock Text="  (この値以下の移動はカーソル停止とみなす。既定 3)"
+                       VerticalAlignment="Center" Foreground="Gray" Margin="6,0,0,0"/>
+        </StackPanel>
+
+        <Separator Margin="0,15"/>
+
+        <CheckBox Content="Playnite が記録するプレイ時間を実プレイ時間で上書きする"
+                  IsChecked="{Binding OverridePlaytime}"
+                  Margin="0,5"/>
+        <TextBlock TextWrapping="Wrap" Foreground="Gray" Margin="22,2,0,5">
+            <Run Text="OFF の場合: Playnite 標準のプレイ時間は変更されず、実プレイ時間は本プラグインのデータフォルダにのみ記録されます。"/>
+            <LineBreak/>
+            <Run Text="ON の場合: ゲーム終了時に、Playnite が今回追加したセッション時間を実プレイ時間に置き換えます。"/>
+        </TextBlock>
+
+        <Separator Margin="0,15"/>
+
+        <TextBlock Text="オーバーレイ表示" FontWeight="Bold" Margin="0,5"/>
+        <CheckBox Content="ゲーム起動中にオーバーレイを表示する"
+                  IsChecked="{Binding ShowOverlay}"
+                  Margin="0,5"/>
+        <CheckBox Content="ゲーム起動時はオーバーレイを隠した状態で始める (ホットキーで表示)"
+                  IsChecked="{Binding OverlayStartHidden}"
+                  Margin="22,5,0,5"/>
+
+        <StackPanel Orientation="Horizontal" Margin="22,5,0,5">
+            <TextBlock Text="表示位置:" VerticalAlignment="Center" Width="100"/>
+            <ComboBox Width="140" SelectedValue="{Binding OverlayCorner}" SelectedValuePath="Content">
+                <ComboBoxItem Content="TopRight"/>
+                <ComboBoxItem Content="TopLeft"/>
+                <ComboBoxItem Content="BottomRight"/>
+                <ComboBoxItem Content="BottomLeft"/>
+            </ComboBox>
+        </StackPanel>
+
+        <StackPanel Orientation="Horizontal" Margin="22,5,0,10">
+            <TextBlock Text="表示/非表示ホットキー:" VerticalAlignment="Center" Width="160"/>
+            <TextBox Text="{Binding OverlayHotkey, UpdateSourceTrigger=PropertyChanged}"
+                     Width="160" VerticalAlignment="Center"/>
+            <TextBlock Text="  例: Shift+Alt+O, Ctrl+Shift+R, Win+Alt+O, Pause, F11"
+                       VerticalAlignment="Center" Foreground="Gray" Margin="6,0,0,0"/>
+        </StackPanel>
+        <TextBlock TextWrapping="Wrap" Foreground="Gray" Margin="22,2,0,5">
+            <Run Text="オーバーレイはクリックスルー (ゲーム入力をブロックしない)、定期的に最前面に再昇格します。"/>
+            <LineBreak/>
+            <Run Text="対応: ウィンドウ / ボーダレスフルスクリーン / 仮想フルスクリーン。"/>
+            <LineBreak/>
+            <Run Text="非対応: DirectX 排他フルスクリーン (ゲームが GPU を専有するため OS のオーバーレイが描画されない)。"/>
+        </TextBlock>
+
+        <Separator Margin="0,15"/>
+
+        <TextBlock Text="GameActivity 連携" FontWeight="Bold" Margin="0,5"/>
+
+        <CheckBox Content="GameActivity の Games activities ウィンドウに 'Real Time Counter' タブを追加する"
+                  IsChecked="{Binding InjectIntoGameActivity}"
+                  Margin="0,5"/>
+        <TextBlock TextWrapping="Wrap" Foreground="Gray" Margin="22,2,0,10">
+            <Run Text="WPF の Visual Tree にタブを動的に挿入します (GA 本体は改変しません)。"/>
+            <Run Text="設定変更は次回 Playnite 起動時に反映されます。"/>
+        </TextBlock>
+
+        <CheckBox Content="GameActivity (Lacro59) のセッション記録を実プレイ時間で上書きする"
+                  IsChecked="{Binding IntegrateWithGameActivity}"
+                  Margin="0,5"/>
+        <TextBlock TextWrapping="Wrap" Foreground="Gray" Margin="22,2,0,5">
+            <Run Text="ON にすると、GameActivity が記録した直近セッションの ElapsedSeconds を、"/>
+            <Run Text="本プラグインが計測した実プレイ秒数に書き換えます。"/>
+            <LineBreak/>
+            <Run Text="これにより GameActivity のグラフ・統計・累計プレイ時間がすべて実プレイ時間ベースになります。"/>
+            <LineBreak/>
+            <Run Text="元のセッション秒数は本プラグインのデータフォルダにバックアップされます。"/>
+        </TextBlock>
+
+        <StackPanel Orientation="Horizontal" Margin="22,5,0,10">
+            <TextBlock Text="書き換えまでの遅延秒数:" VerticalAlignment="Center" Width="180"/>
+            <TextBox Text="{Binding GameActivityPatchDelaySeconds}"
+                     Width="60" VerticalAlignment="Center"/>
+            <TextBlock Text="  (GameActivity の書き込みを待つ猶予。通常 3 秒で十分)"
+                       VerticalAlignment="Center" Foreground="Gray" Margin="6,0,0,0"/>
+        </StackPanel>
+
+        <Separator Margin="0,15"/>
+
+        <TextBlock Text="記録の場所" FontWeight="Bold" Margin="0,5"/>
+        <TextBlock TextWrapping="Wrap" Foreground="Gray">
+            <Run Text="ゲームごとのセッション履歴は Playnite の ExtensionsData フォルダ内に JSON で保存されます。"/>
+        </TextBlock>
+    </StackPanel>
+</UserControl>

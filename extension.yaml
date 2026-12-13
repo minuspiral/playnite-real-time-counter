@@ -1,0 +1,10 @@
+Id: RealTimeCounter_d5b8f3e1-7c2a-4f9b-9e0c-8a3b1d6e5f7c
+Name: Real Time Counter
+Author: minuspiral
+Version: 1.0.0
+Module: RealTimeCounter.dll
+Type: GenericPlugin
+Icon: icon.png
+Links:
+  - Name: GitHub
+    Url: https://github.com/minuspiral/playnite-real-time-counter

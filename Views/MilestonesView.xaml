@@ -1,0 +1,126 @@
+<UserControl x:Class="RealTimeCounter.Views.MilestonesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="B2V"/>
+    </UserControl.Resources>
+
+    <Grid Margin="8">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="2*" MinWidth="280"/>
+            <ColumnDefinition Width="12"/>
+            <ColumnDefinition Width="3*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- 左: マイルストーン一覧 -->
+        <DockPanel Grid.Column="0">
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                <Button DockPanel.Dock="Right" Content="新規マイルストーン"
+                        Command="{Binding NewCommand}" Padding="10,4"/>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <RadioButton Content="{Binding OpenLabel}" IsChecked="{Binding ShowOpen}"
+                                 GroupName="RtcMilestoneState" Margin="0,0,14,0"/>
+                    <RadioButton Content="{Binding ClosedLabel}" IsChecked="{Binding ShowClosed}"
+                                 GroupName="RtcMilestoneState"/>
+                </StackPanel>
+            </DockPanel>
+
+            <ListBox ItemsSource="{Binding View}"
+                     SelectedItem="{Binding Selected}"
+                     HorizontalContentAlignment="Stretch"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Margin="4,6">
+                            <TextBlock Text="{Binding DisplayTitle}" FontSize="15" FontWeight="Bold"
+                                       TextTrimming="CharacterEllipsis"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,2,0,5">
+                                <TextBlock Text="⚠ " Foreground="#FFE5534B"
+                                           Visibility="{Binding IsOverdue, Converter={StaticResource B2V}}"/>
+                                <TextBlock Text="{Binding DueText}" Opacity="0.65"/>
+                            </StackPanel>
+                            <ProgressBar Value="{Binding Percent, Mode=OneWay}" Maximum="100" Height="8"
+                                         Foreground="#FF2DA44E"/>
+                            <TextBlock Text="{Binding SummaryText}" Opacity="0.65" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </DockPanel>
+
+        <!-- 右: 未選択時の案内 -->
+        <TextBlock Grid.Column="2" Foreground="Gray" TextWrapping="Wrap"
+                   HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"
+                   Visibility="{Binding NoSelection, Converter={StaticResource B2V}}">
+            <Run Text="左の一覧からマイルストーンを選ぶか、「新規マイルストーン」で作成してください。"/>
+            <LineBreak/>
+            <Run Text="ゲームの右クリックメニュー (Real Time Counter → マイルストーンに追加) からも追加できます。"/>
+        </TextBlock>
+
+        <!-- 右: 選択中マイルストーンの詳細 -->
+        <DockPanel Grid.Column="2"
+                   Visibility="{Binding HasSelection, Converter={StaticResource B2V}}">
+            <TextBox DockPanel.Dock="Top" FontSize="16" FontWeight="Bold"
+                     Text="{Binding Selected.Title, UpdateSourceTrigger=PropertyChanged}"/>
+
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,8,0,0">
+                <TextBlock Text="期限: " VerticalAlignment="Center"/>
+                <DatePicker SelectedDate="{Binding Selected.DueDate}" Width="150" VerticalAlignment="Center"/>
+                <TextBlock Text="  (空欄で期限なし)" Foreground="Gray" VerticalAlignment="Center"/>
+            </StackPanel>
+
+            <TextBox DockPanel.Dock="Top" Margin="0,8,0,0" Height="56"
+                     AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                     Text="{Binding Selected.Description, UpdateSourceTrigger=PropertyChanged}"/>
+
+            <ProgressBar DockPanel.Dock="Top" Margin="0,10,0,0" Height="10" Maximum="100"
+                         Value="{Binding Selected.Percent, Mode=OneWay}" Foreground="#FF2DA44E"/>
+
+            <DockPanel DockPanel.Dock="Top" Margin="0,4,0,0">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <TextBlock Text="実プレイ合計: "/>
+                    <TextBlock Text="{Binding Selected.ActiveTotalFormatted}" FontWeight="Bold" Foreground="#FF2196F3"/>
+                </StackPanel>
+                <TextBlock Text="{Binding Selected.SummaryText}"/>
+            </DockPanel>
+
+            <DockPanel DockPanel.Dock="Top" Margin="0,10,0,8">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button Content="{Binding Selected.ToggleLabel}" Command="{Binding ToggleClosedCommand}"
+                            Padding="10,4" Margin="0,0,8,0"/>
+                    <Button Content="削除" Command="{Binding DeleteCommand}" Padding="10,4"/>
+                </StackPanel>
+                <Button Content="ゲームを追加" Command="{Binding AddGameCommand}"
+                        Padding="10,4" HorizontalAlignment="Left"/>
+            </DockPanel>
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl ItemsSource="{Binding Selected.Games}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="0,3">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="90"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <CheckBox Grid.Column="0" IsChecked="{Binding IsDone}"
+                                          VerticalAlignment="Center" Margin="0,0,8,0"
+                                          ToolTip="完了にする"/>
+                                <TextBlock Grid.Column="1" Text="{Binding Name}"
+                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Grid.Column="2" Text="{Binding ActiveFormatted}"
+                                           VerticalAlignment="Center" TextAlignment="Right"
+                                           ToolTip="実プレイ時間" Margin="0,0,10,0"/>
+                                <Button Grid.Column="3" Content="外す" Padding="8,2"
+                                        Command="{Binding DataContext.RemoveGameCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding}"/>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </DockPanel>
+    </Grid>
+</UserControl>

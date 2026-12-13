@@ -1,0 +1,149 @@
+<UserControl x:Class="RealTimeCounter.Views.ActivityListView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:RealTimeCounter.Views">
+    <Grid Margin="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0"
+                   Text="Games activities (実プレイ時間)"
+                   FontSize="18" FontWeight="Bold" Margin="0,0,0,5"/>
+
+        <Grid Grid.Row="1" Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Column="0" Orientation="Horizontal">
+                <TextBlock Text="合計  プレイ時間: " VerticalAlignment="Center"/>
+                <TextBlock Text="{Binding TotalSessionFormatted}" FontWeight="Bold" VerticalAlignment="Center"/>
+                <TextBlock Text="   /  アイドル: " VerticalAlignment="Center" Margin="10,0,0,0"/>
+                <TextBlock Text="{Binding TotalIdleFormatted}" FontWeight="Bold" VerticalAlignment="Center"/>
+                <TextBlock Text="   /  実プレイ: " VerticalAlignment="Center" Margin="10,0,0,0"/>
+                <TextBlock Text="{Binding TotalActiveFormatted}" FontWeight="Bold" Foreground="#FF2196F3" VerticalAlignment="Center"/>
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <TextBlock Text="検索: " VerticalAlignment="Center"/>
+                <TextBox Width="200" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" VerticalAlignment="Center"/>
+            </StackPanel>
+        </Grid>
+
+        <TabControl Grid.Row="2">
+            <TabItem Header="ゲーム一覧">
+                <ListView x:Name="GamesList"
+                          ItemsSource="{Binding RowsView}"
+                          SelectionMode="Single"
+                          ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                          ScrollViewer.VerticalScrollBarVisibility="Auto">
+                    <ListView.View>
+                        <GridView>
+                            <GridViewColumn Width="64">
+                                <GridViewColumnHeader Content="アイコン"/>
+                                <GridViewColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Image Source="{Binding IconPath}" Height="32" Width="32" Stretch="Uniform"/>
+                                    </DataTemplate>
+                                </GridViewColumn.CellTemplate>
+                            </GridViewColumn>
+                            <GridViewColumn Width="260" DisplayMemberBinding="{Binding Name}">
+                                <GridViewColumnHeader Content="タイトル"/>
+                            </GridViewColumn>
+                            <GridViewColumn Width="120" DisplayMemberBinding="{Binding SessionTimeFormatted}">
+                                <GridViewColumnHeader Content="プレイ時間"/>
+                            </GridViewColumn>
+                            <GridViewColumn Width="120" DisplayMemberBinding="{Binding IdleTimeFormatted}">
+                                <GridViewColumnHeader Content="アイドル時間"/>
+                            </GridViewColumn>
+                            <GridViewColumn Width="120" DisplayMemberBinding="{Binding ActiveTimeFormatted}">
+                                <GridViewColumnHeader Content="実プレイ時間"/>
+                            </GridViewColumn>
+                            <GridViewColumn Width="80" DisplayMemberBinding="{Binding SessionCount}">
+                                <GridViewColumnHeader Content="セッション"/>
+                            </GridViewColumn>
+                            <GridViewColumn Width="140" DisplayMemberBinding="{Binding LastSessionFormatted}">
+                                <GridViewColumnHeader Content="最終プレイ"/>
+                            </GridViewColumn>
+                        </GridView>
+                    </ListView.View>
+                </ListView>
+            </TabItem>
+
+            <TabItem Header="セッション履歴">
+                <ListView x:Name="SessionsList"
+                          ItemsSource="{Binding SessionsView}"
+                          SelectionMode="Single"
+                          ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                          ScrollViewer.VerticalScrollBarVisibility="Auto">
+                    <ListView.View>
+                        <GridView>
+                            <GridViewColumn Width="140" DisplayMemberBinding="{Binding StartedFormatted}">
+                                <GridViewColumnHeader Content="開始日時"/>
+                            </GridViewColumn>
+                            <GridViewColumn Width="260" DisplayMemberBinding="{Binding GameName}">
+                                <GridViewColumnHeader Content="ゲーム"/>
+                            </GridViewColumn>
+                            <GridViewColumn Width="120" DisplayMemberBinding="{Binding SessionFormatted}">
+                                <GridViewColumnHeader Content="プレイ時間"/>
+                            </GridViewColumn>
+                            <GridViewColumn Width="120" DisplayMemberBinding="{Binding IdleFormatted}">
+                                <GridViewColumnHeader Content="アイドル時間"/>
+                            </GridViewColumn>
+                            <GridViewColumn Width="120" DisplayMemberBinding="{Binding ActiveFormatted}">
+                                <GridViewColumnHeader Content="実プレイ時間"/>
+                            </GridViewColumn>
+                            <GridViewColumn Width="80" DisplayMemberBinding="{Binding ActiveRatioFormatted}">
+                                <GridViewColumnHeader Content="集中率"/>
+                            </GridViewColumn>
+                        </GridView>
+                    </ListView.View>
+                </ListView>
+            </TabItem>
+
+            <TabItem Header="日別集計">
+                <ListView x:Name="DailyList"
+                          ItemsSource="{Binding DailyView}"
+                          SelectionMode="Single"
+                          ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                          ScrollViewer.VerticalScrollBarVisibility="Auto">
+                    <ListView.View>
+                        <GridView>
+                            <GridViewColumn Width="160" DisplayMemberBinding="{Binding DateFormatted}">
+                                <GridViewColumnHeader Content="日付"/>
+                            </GridViewColumn>
+                            <GridViewColumn Width="120" DisplayMemberBinding="{Binding SessionFormatted}">
+                                <GridViewColumnHeader Content="プレイ時間"/>
+                            </GridViewColumn>
+                            <GridViewColumn Width="120" DisplayMemberBinding="{Binding IdleFormatted}">
+                                <GridViewColumnHeader Content="アイドル時間"/>
+                            </GridViewColumn>
+                            <GridViewColumn Width="120" DisplayMemberBinding="{Binding ActiveFormatted}">
+                                <GridViewColumnHeader Content="実プレイ時間"/>
+                            </GridViewColumn>
+                            <GridViewColumn Width="80" DisplayMemberBinding="{Binding SessionCount}">
+                                <GridViewColumnHeader Content="セッション"/>
+                            </GridViewColumn>
+                            <GridViewColumn Width="80" DisplayMemberBinding="{Binding GameCount}">
+                                <GridViewColumnHeader Content="ゲーム数"/>
+                            </GridViewColumn>
+                        </GridView>
+                    </ListView.View>
+                </ListView>
+            </TabItem>
+
+            <TabItem Header="マイルストーン">
+                <local:MilestonesView DataContext="{Binding Milestones}"/>
+            </TabItem>
+        </TabControl>
+
+        <TextBlock Grid.Row="3" Foreground="Gray" Margin="0,10,0,0" TextWrapping="Wrap">
+            <Run Text="列ヘッダをクリックでソート。プレイ時間 = 総セッション時間, 実プレイ時間 = フォーカス+入力ありの時間, アイドル時間 = プレイ時間 − 実プレイ時間。"/>
+        </TextBlock>
+    </Grid>
+</UserControl>
